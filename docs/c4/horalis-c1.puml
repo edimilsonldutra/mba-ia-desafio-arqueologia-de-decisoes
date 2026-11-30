@@ -1,0 +1,29 @@
+@startuml horalis-c1
+!include <C4/C4_Context>
+
+title Horalis - C1: Contexto do sistema (estado atual)
+
+Person(equipe, "Equipe da clínica", "Recepção, profissionais e admin de cada clínica. Usam o painel web para agenda, pacientes, lista de espera e anexos.")
+Person(paciente, "Paciente", "Marca, remarca e cancela pelo app e recebe os lembretes de consulta.")
+
+System(horalis, "Horalis", "SaaS multi-clínica de agendamento: painel web, API v1 para o app do paciente e lembretes automáticos.")
+
+System_Ext(app, "App do paciente", "Aplicativo mobile (fora deste repositório), cliente da API v1.")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Envio de lembretes por template, canal principal.")
+System_Ext(twilio, "Twilio", "Envio de lembretes por SMS, canal de fallback.")
+System_Ext(s3, "Amazon S3", "Armazenamento privado dos anexos.")
+System_Ext(sentry, "Sentry", "Captura de erros da aplicação.")
+
+Rel(equipe, horalis, "Usa o painel", "HTTPS")
+Rel(paciente, app, "Usa")
+Rel(app, horalis, "Consulta horários e gerencia agendamentos", "HTTPS/JSON, /api/v1")
+Rel(horalis, whatsapp, "Envia lembretes", "HTTPS")
+Rel(horalis, twilio, "Envia SMS de fallback", "HTTPS")
+Rel(whatsapp, paciente, "Entrega o lembrete")
+Rel(twilio, paciente, "Entrega o SMS")
+Rel(horalis, s3, "Grava anexos e gera URLs pré-assinadas", "HTTPS")
+Rel(equipe, s3, "Baixa anexos por URL pré-assinada", "HTTPS")
+Rel(horalis, sentry, "Reporta exceções", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
