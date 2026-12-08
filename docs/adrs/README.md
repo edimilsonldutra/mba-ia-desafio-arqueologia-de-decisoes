@@ -22,10 +22,9 @@ Para o retrato do sistema de hoje, veja o [HLD](../HLD.md) e os diagramas C4 em 
 | 012 | Sessões do painel no Redis | Accepted | 2021-08-10 | [ADR-012](ADR-012-sessoes-no-redis.md) |
 | 013 | Criptografia por campo do CPF e das notas clínicas, com hash com chave para buscar CPF | Accepted | 2022-05-03 | [ADR-013](ADR-013-criptografia-de-cpf-e-notas-clinicas-por-campo.md) |
 | 014 | Schema único com `tenant_id` e escopo global na aplicação | Accepted | 2022-05-20 | [ADR-014](ADR-014-schema-unico-com-tenant-id-e-escopo-global.md) |
-| 015 | Busca de pacientes com Laravel Scout e Meilisearch | Rejected | 2023-06-06 | [ADR-015](ADR-015-busca-de-pacientes-com-scout-e-meilisearch.md) |
-| 016 | WhatsApp pela Cloud API da Meta como canal principal dos lembretes, com fallback para SMS | Accepted | 2023-09-12 | [ADR-016](ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md) |
+| 015 | WhatsApp pela Cloud API da Meta como canal principal dos lembretes, com fallback para SMS | Accepted | 2023-09-12 | [ADR-015](ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md) |
 
-Vigentes hoje: 001, 005, 006, 007 (emendada pela 016), 008, 009, 010, 011, 012, 013, 014 e 016. Substituídas: 002, 003 e 004. Rejeitada: 015.
+Vigentes hoje: 001, 005, 006, 007 (emendada pela 015), 008, 009, 010, 011, 012, 013, 014 e 015. Substituídas: 002, 003 e 004.
 
 ## Relações entre as ADRs
 
@@ -47,16 +46,15 @@ flowchart LR
     ADR012["ADR-012<br/>Sessões no Redis"]
     ADR013["ADR-013<br/>Criptografia por campo"]
     ADR014["ADR-014<br/>Schema único com tenant_id"]
-    ADR015["ADR-015<br/>Scout + Meilisearch<br/>(Rejected)"]
-    ADR016["ADR-016<br/>WhatsApp + fallback SMS"]
+    ADR015["ADR-015<br/>WhatsApp + fallback SMS"]
 
     ADR014 -- supersedes --> ADR002
     ADR010 -- supersedes --> ADR003
     ADR005 -- supersedes --> ADR004
-    ADR016 -- amends --> ADR007
+    ADR015 -- amends --> ADR007
     ADR006 -- depends on --> ADR005
     ADR007 -- depends on --> ADR006
-    ADR016 -- depends on --> ADR006
+    ADR015 -- depends on --> ADR006
     ADR009 -- depends on --> ADR008
     ADR011 -- depends on --> ADR010
     ADR012 -- depends on --> ADR010
@@ -80,11 +78,12 @@ A regra usada é a dos 3 Es: para virar ADR, a decisão precisa ser **estrutural
 | `withoutOverlapping` no agendamento do `lembretes:enfileirar` | Slack #arquitetura, 2020-02-11; `app/Console/Kernel.php` | Foi discutido como paliativo e entrou como detalhe da [ADR-005](ADR-005-fila-redis-com-worker-dedicado-para-lembretes.md). Sozinho não é estrutural. |
 | Contêiner da aplicação aguardar o Postgres e rodar migrate e seed na subida | `eff7ee9` (2025-03-11); Slack #arquitetura, 2025-03-11 | Afeta só o ambiente de desenvolvimento ("compose de dev"), não a arquitetura do produto. Não é estrutural. |
 | Remoção do Mailhog do compose | `9ca4b39` (2024-06-11) | Limpeza de ferramenta de desenvolvimento que perdeu uso quando o e-mail saiu dos lembretes. Nem estrutural, nem evidente (não há discussão). |
+| POC de busca de pacientes com Laravel Scout e Meilisearch, revertida | `a08461f`, `0494bd3` (2023-05-16), `8629f57` (2023-05-18) e os reverts `a9de541`, `307e564` e `c99efbb` (2023-06-06); Slack #geral, 2023-05-09 a 2023-06-07 | Foi um teste de duas semanas, revertido por inteiro: nada dele existe no HEAD. Não é estrutural (o sistema que ficou não mudou de forma) nem estável (durou menos de um mês). O problema que motivou o teste, a busca por nome sem tolerância a erro de digitação, ficou como risco no [HLD](../HLD.md). |
 | Imagens do compose com tag fixa | `989d7cc` (2025-11-18) | Boa prática de reprodutibilidade do ambiente, sem escolha arquitetural. Não é estrutural. |
 | Gzip no nginx | `239b90b` | Ajuste de configuração do servidor web. Não é estrutural. |
 | Extração da disponibilidade da agenda para um serviço | `e3b2252` (2025-01-21), `8cd4f7d` | Refatoração interna do monólito, sem mudança de componentes nem de fronteiras, e sem discussão registrada (falha o "evidente"). |
 | Evento `AgendamentoStatusAlterado` com listeners de log e de lista de espera | `8aad4ed` (2022-10-04), `9c5c3ab`, `3f24942` | Mecanismo interno do Laravel dentro do mesmo processo (listeners síncronos), sem alternativa discutida nas fontes. Não é estrutural nem evidente. |
-| Remoção do canal de e-mail dos lembretes | `5b4aca3` (2023-12-05) | É a limpeza do código depois da [ADR-016](ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md), que já tinha tirado o e-mail da cadeia de canais. O porquê ficou como Needs Input naquela ADR. |
+| Remoção do canal de e-mail dos lembretes | `5b4aca3` (2023-12-05) | É a limpeza do código depois da [ADR-015](ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md), que já tinha tirado o e-mail da cadeia de canais. O porquê ficou como Needs Input naquela ADR. |
 | Identificação da clínica pelo dono do token na API | `9356b12` (2022-07-12) | É a implementação do que a ata de 2022-05-20 já previa para a [ADR-014](ADR-014-schema-unico-com-tenant-id-e-escopo-global.md) ("ou do token, na API"); não é uma decisão nova. Está registrada nela. |
 | Sentry para captura de erros | `2bc64ae` (2019-09-10), `4e03756` | Ferramenta de observabilidade plugada no handler de exceções, trocável sem mudar a forma do sistema, e sem nenhuma discussão nas fontes. Não é estrutural nem evidente. |
 | Separar a agenda num microsserviço em 2020 | `docs/ARQUITETURA.md` (seção "Próximos passos", commit `fd9a487`) | Foi um plano escrito, não uma decisão tomada: nenhum commit ou rastro mostra a separação, e o HEAD é um monólito. Falha o "evidente" e o "estável". Registrado como divergência na [ADR-001](ADR-001-monolito-laravel-com-blade.md). |

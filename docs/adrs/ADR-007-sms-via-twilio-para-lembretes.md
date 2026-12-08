@@ -4,7 +4,7 @@
 - **Data:** 2020-03-10
 - **Data sustentada por:** discussão de 2020-03-10 no `contexto/slack/arquitetura.md`; commit `8aad430` (2020-03-12)
 - **Decisores:** Rafael Lima, com Helena Duarte, Juliana Prado e Marcos Teixeira
-- **Relações:** depends on [ADR-006](ADR-006-interface-canal-lembrete.md); amended by [ADR-016](ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md)
+- **Relações:** depends on [ADR-006](ADR-006-interface-canal-lembrete.md); amended by [ADR-015](ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md)
 
 ## Contexto e problema
 
@@ -31,7 +31,7 @@ Opção 2. Ficar só no e-mail "não resolve as faltas", porque o paciente não 
 
 - Custo por mensagem (Helena perguntou e recebeu "uns centavos" numa planilha que não está nas fontes).
 - Dependência de um provedor externo: em 2024-03-11 a instabilidade do Twilio deixou jobs presos e alguns lembretes repetidos (Slack #arquitetura, 2024-03-12).
-- Em 2023, o SMS ainda correspondia a 18% de faltas no piloto, o que levou ao WhatsApp como canal principal ([ADR-016](ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md)), mantendo o SMS como fallback.
+- Em 2023, o SMS ainda correspondia a 18% de faltas no piloto, o que levou ao WhatsApp como canal principal ([ADR-015](ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md)), mantendo o SMS como fallback.
 
 ## Needs Input
 

@@ -9,11 +9,11 @@ O enunciado original do desafio está no [README do repositório base](https://g
 | Ordem | Parte | Onde |
 |-------|-------|------|
 | 1 | Índice das decisões: linha do tempo, grafo de relações e candidatos descartados | [`docs/adrs/README.md`](docs/adrs/README.md) |
-| 2 | As 16 ADRs, em ordem cronológica | [`docs/adrs/`](docs/adrs/) (`ADR-001` a `ADR-016`) |
+| 2 | As 15 ADRs, em ordem cronológica | [`docs/adrs/`](docs/adrs/) (`ADR-001` a `ADR-015`) |
 | 3 | O sistema de hoje (HLD), com links para as ADRs vigentes | [`docs/HLD.md`](docs/HLD.md) |
 | 4 | Diagramas C4 do sistema de hoje: contexto, containers e componentes | [`docs/c4/horalis-c1.puml`](docs/c4/horalis-c1.puml), [`horalis-c2.puml`](docs/c4/horalis-c2.puml), [`horalis-c3.puml`](docs/c4/horalis-c3.puml) |
 
-Quem tem pouco tempo pode ler o índice e as três ADRs que mais explicam o sistema atual: [ADR-014](docs/adrs/ADR-014-schema-unico-com-tenant-id-e-escopo-global.md) (multi-tenancy), [ADR-005](docs/adrs/ADR-005-fila-redis-com-worker-dedicado-para-lembretes.md) (fila) e [ADR-016](docs/adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md) (canais de lembrete). Para validar e gerar as imagens dos diagramas:
+Quem tem pouco tempo pode ler o índice e as três ADRs que mais explicam o sistema atual: [ADR-014](docs/adrs/ADR-014-schema-unico-com-tenant-id-e-escopo-global.md) (multi-tenancy), [ADR-005](docs/adrs/ADR-005-fila-redis-com-worker-dedicado-para-lembretes.md) (fila) e [ADR-015](docs/adrs/ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md) (canais de lembrete). Para validar e gerar as imagens dos diagramas:
 
 ```
 java -jar plantuml.jar -checkonly "docs/c4/*.puml"
@@ -36,7 +36,7 @@ O código, a configuração, os testes, o `docs/ARQUITETURA.md`, o postmortem e 
 2. **Histórico primeiro.** Exportei `git log --reverse --date=short --name-status` (163 commits) e li inteiro, marcando cada commit que cria, remove ou troca um componente, uma dependência externa ou uma forma de guardar dados. Isso deu o "o quê" e o "quando" de cada candidato. Os corpos dos commits quase não ajudaram: só os três reverts têm descrição.
 3. **Rastros depois, começando pelo `contexto/LEIA-ME.md`.** Li o `LEIA-ME`, as duas atas, o e-mail da DPO, o postmortem, o `docs/ARQUITETURA.md` e os dois canais do Slack, procurando o "por quê" e as alternativas de cada candidato.
 4. **Código do HEAD.** Li `docker-compose.yml`, `docker/`, `.env.example`, `routes/`, `app/Http/Kernel.php`, os middlewares, os models, os comandos, o job, os canais de lembrete, as migrations e as configs relevantes, para saber o que vale hoje e separar decisão vigente de decisão substituída.
-5. **Mapa de decisões.** Montei uma tabela candidato → commits → rastros → motivo (com fonte ou Needs Input), apliquei a regra dos 3 Es e cheguei a 16 ADRs e 16 candidatos descartados. Cada data foi escolhida entre as datas de commit ou rastro citadas, dentro da janela da decisão (do primeiro registro ao último commit que a implementa).
+5. **Mapa de decisões.** Montei uma tabela candidato → commits → rastros → motivo (com fonte ou Needs Input), apliquei a regra dos 3 Es e cheguei a 15 ADRs e 17 candidatos descartados. Cada data foi escolhida entre as datas de commit ou rastro citadas, dentro da janela da decisão (do primeiro registro ao último commit que a implementa).
 6. **ADRs, índice, HLD e C4, nessa ordem.** O HLD e o C4 vieram depois das ADRs para linkar as vigentes e não mostrar nada que já foi substituído.
 7. **Verificação como o avaliador.** Extraí todos os hashes e caminhos citados e rodei `git cat-file -e` e `git log main --oneline -- <caminho>` em cada um; conferi numeração, datas e a coerência entre os metadados e as setas do Mermaid; rodei o `-checkonly` do PlantUML; e conferi o `git merge-base --is-ancestor` e o `git diff --stat` das restrições.
 
@@ -95,5 +95,5 @@ parte qualquer elemento que você incluiu sem ter visto no código.
 
 - Todos os hashes citados nas ADRs e no índice existem no fork (`git cat-file -e`).
 - Todos os caminhos citados existem no HEAD ou em algum commit da `main` (`git log main --oneline -- <caminho>`).
-- 16 ADRs, numeradas de 001 a 016 sem buracos, em ordem de data; cada substituição e emenda aparece nas duas ADRs do par; cada relação dos metadados tem uma seta no Mermaid, e nenhuma seta fica sem relação.
+- 15 ADRs, numeradas de 001 a 015 sem buracos, em ordem de data; cada substituição e emenda aparece nas duas ADRs do par; cada relação dos metadados tem uma seta no Mermaid, e nenhuma seta fica sem relação.
 - `git merge-base --is-ancestor 683762f main` termina com 0, e o `git diff --stat 683762f main -- . ':!docs/adrs' ':!docs/HLD.md' ':!docs/c4' ':!README.md'` não lista nada.

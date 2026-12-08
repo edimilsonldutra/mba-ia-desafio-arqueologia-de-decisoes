@@ -24,7 +24,7 @@ Opção 2: "o job não chama o Twilio direto" (Rafael). A interface `CanalLembre
 
 ### Positivas
 
-- Em 2023 o WhatsApp entrou como mais uma implementação, com uma cadeia que tenta o WhatsApp e cai para o SMS, "quase sem mexer no job" (Marcos); "a interface de 2020 se pagou" (Juliana, Slack #geral, 2023-09-12). Ver [ADR-016](ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md).
+- Em 2023 o WhatsApp entrou como mais uma implementação, com uma cadeia que tenta o WhatsApp e cai para o SMS, "quase sem mexer no job" (Marcos); "a interface de 2020 se pagou" (Juliana, Slack #geral, 2023-09-12). Ver [ADR-015](ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md).
 - Em desenvolvimento, um `LogCanal` (`8e6ba6a`) substitui os provedores reais.
 
 ### Negativas

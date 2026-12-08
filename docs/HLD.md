@@ -19,7 +19,7 @@ Um monólito Laravel 10 em PHP 8.2 ([ADR-001](adrs/ADR-001-monolito-laravel-com-
 - **Dados:** PostgreSQL com schema único e coluna `tenant_id`, isolado por escopo global na aplicação ([ADR-014](adrs/ADR-014-schema-unico-com-tenant-id-e-escopo-global.md)); CPF e notas clínicas criptografados por campo ([ADR-013](adrs/ADR-013-criptografia-de-cpf-e-notas-clinicas-por-campo.md)).
 - **Redis:** fila, cache (inclusive os locks de deduplicação dos lembretes) e sessão ([ADR-005](adrs/ADR-005-fila-redis-com-worker-dedicado-para-lembretes.md), [ADR-012](adrs/ADR-012-sessoes-no-redis.md)).
 - **Armazenamento de objetos:** anexos no S3, entregues por URL pré-assinada ([ADR-011](adrs/ADR-011-anexos-no-s3-com-url-pre-assinada.md)).
-- **Integrações externas:** WhatsApp Cloud API da Meta (canal principal) e Twilio (SMS de fallback) para lembretes ([ADR-006](adrs/ADR-006-interface-canal-lembrete.md), [ADR-007](adrs/ADR-007-sms-via-twilio-para-lembretes.md), [ADR-016](adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md)); Sentry para erros.
+- **Integrações externas:** WhatsApp Cloud API da Meta (canal principal) e Twilio (SMS de fallback) para lembretes ([ADR-006](adrs/ADR-006-interface-canal-lembrete.md), [ADR-007](adrs/ADR-007-sms-via-twilio-para-lembretes.md), [ADR-015](adrs/ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md)); Sentry para erros.
 
 **Produção (fonte: rastros, não versionada):** AWS, com RDS (PostgreSQL), ElastiCache (Redis), S3, duas ou mais instâncias da aplicação atrás de um balanceador, worker em contêiner e deploy por pipeline ([ADR-010](adrs/ADR-010-migracao-da-infraestrutura-para-a-aws.md); `docs/postmortems/2022-04-12-deploy-travado.md`; Slack #arquitetura de 2021-06-07 e 2021-08-10). O repositório não tem infraestrutura como código nem a definição da pipeline.
 
@@ -51,7 +51,7 @@ Um monólito Laravel 10 em PHP 8.2 ([ADR-001](adrs/ADR-001-monolito-laravel-com-
 | Models | `app/Models/` | `Tenant`, `User`, `Profissional`, `Servico`, `Disponibilidade`, `Bloqueio`, `Paciente`, `Agendamento`, `Anexo`, `ListaEspera`. |
 | Criptografia | `app/Criptografia/HashCpf.php`, casts `encrypted` em `Paciente` e `Agendamento` | Criptografia por campo e hash HMAC-SHA256 do CPF ([ADR-013](adrs/ADR-013-criptografia-de-cpf-e-notas-clinicas-por-campo.md)). |
 | Anexos | `app/Anexos/ArmazenamentoAnexos.php` | Grava no disco `s3` em `tenants/{tenant}/agendamentos/{agendamento}/{uuid}.{ext}` e gera URL temporária de 10 minutos ([ADR-011](adrs/ADR-011-anexos-no-s3-com-url-pre-assinada.md)). |
-| Lembretes | `app/Console/Commands/EnfileirarLembretes.php`, `app/Jobs/EnviarLembreteAgendamento.php`, `app/Lembretes/` | Seleção e enfileiramento por clínica (no fuso da clínica), job na fila `notificacoes`, cadeia de canais `whatsapp > sms` via `FabricaDeCanais` e `CanalComFallback` ([ADR-005](adrs/ADR-005-fila-redis-com-worker-dedicado-para-lembretes.md), [ADR-006](adrs/ADR-006-interface-canal-lembrete.md), [ADR-016](adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md)). |
+| Lembretes | `app/Console/Commands/EnfileirarLembretes.php`, `app/Jobs/EnviarLembreteAgendamento.php`, `app/Lembretes/` | Seleção e enfileiramento por clínica (no fuso da clínica), job na fila `notificacoes`, cadeia de canais `whatsapp > sms` via `FabricaDeCanais` e `CanalComFallback` ([ADR-005](adrs/ADR-005-fila-redis-com-worker-dedicado-para-lembretes.md), [ADR-006](adrs/ADR-006-interface-canal-lembrete.md), [ADR-015](adrs/ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md)). |
 | Eventos de agendamento | `app/Events/AgendamentoStatusAlterado.php`, `app/Listeners/` | Listeners síncronos: registra a mudança de status no log e, em cancelamentos, marca como avisadas as entradas da lista de espera da data. |
 | Comandos administrativos | `app/Console/Commands/` | `relatorios:faltas` (taxa de faltas por profissional) e `pacientes:criptografar` (conversão de dados antigos). |
 | Tratamento de erros | `app/Exceptions/Handler.php` | Envia exceções não tratadas ao Sentry. |
@@ -119,7 +119,7 @@ A regra de compatibilidade da API é não quebrar a `v1`; mudança incompatível
 - Mudança de esquema é uma migration só, independentemente do número de clínicas ([ADR-014](adrs/ADR-014-schema-unico-com-tenant-id-e-escopo-global.md)).
 - Os pontos de concentração são o banco único (RDS de uma instância, segundo o postmortem) e o Redis único, que atende fila, cache e sessão.
 - O `lembretes:enfileirar` percorre todas as clínicas em sequência a cada 10 minutos, num único processo.
-- A busca de pacientes por nome é `ilike` no banco; um motor de busca foi testado e rejeitado para o volume atual ([ADR-015](adrs/ADR-015-busca-de-pacientes-com-scout-e-meilisearch.md)).
+- A busca de pacientes por nome é `ilike` no banco. Um motor de busca (Scout com Meilisearch) foi testado em 2023 e revertido; o caso está entre os [candidatos descartados](adrs/README.md#candidatos-avaliados-que-não-viraram-adr) do índice.
 
 ## 8. Segurança
 
@@ -127,7 +127,7 @@ A regra de compatibilidade da API é não quebrar a `v1`; mudança incompatível
 - **Dados sensíveis:** CPF e notas clínicas criptografados por campo com a `APP_KEY`; busca de CPF por HMAC-SHA256 com `CPF_HASH_KEY` separada; CPF e senha ocultos na serialização do paciente ([ADR-013](adrs/ADR-013-criptografia-de-cpf-e-notas-clinicas-por-campo.md)).
 - **Autenticação:** equipe por sessão (senha com hash); paciente por token opaco do Sanctum, revogável apagando a linha ([ADR-009](adrs/ADR-009-autenticacao-da-api-com-tokens-sanctum.md)); throttle nas rotas da API.
 - **Anexos:** bucket privado; download só por URL pré-assinada de 10 minutos, gerada depois de conferir login e clínica; validação de tipo e tamanho no upload ([ADR-011](adrs/ADR-011-anexos-no-s3-com-url-pre-assinada.md)).
-- **WhatsApp:** só para paciente com consentimento (`aceita_whatsapp`) ([ADR-016](adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md)).
+- **WhatsApp:** só para paciente com consentimento (`aceita_whatsapp`) ([ADR-015](adrs/ADR-015-whatsapp-como-canal-principal-com-fallback-sms.md)).
 - **Segredos:** credenciais de Twilio, Meta, AWS, Sentry e as chaves de criptografia vêm do ambiente; o `.env.example` traz valores fixos só de desenvolvimento.
 
 ## 9. Observabilidade
@@ -148,7 +148,7 @@ Riscos observados no código e nas fontes. Não são decisões: ficam aqui para 
 4. **Lista de espera não avisa o paciente.** O listener `AvisarListaEspera` só grava `avisado_em` e escreve no log; nenhum canal envia mensagem.
 5. **Redis como ponto único.** Fila, cache (incluindo os locks anti-duplicação) e sessão estão no mesmo Redis; uma falha derruba o login do painel e os lembretes ao mesmo tempo.
 6. **Deduplicação de lembretes por TTL.** O lock de 1 hora no cache e o `lembrete_enviado_em` evitam duplicados na maior parte dos casos, mas se o job enviar e falhar antes de gravar `lembrete_enviado_em`, a nova tentativa reenvia (o problema do SMS duplicado de 2024-03 mostra que o cenário existe).
-7. **Busca por nome limitada.** `ilike` não tolera erro de digitação nem ausência de acento, o problema que motivou o teste da [ADR-015](adrs/ADR-015-busca-de-pacientes-com-scout-e-meilisearch.md).
+7. **Busca por nome limitada.** `ilike` não tolera erro de digitação nem ausência de acento, o problema que motivou o teste de 2023 com Scout e Meilisearch, revertido (ver os [candidatos descartados](adrs/README.md#candidatos-avaliados-que-não-viraram-adr)).
 8. **Infraestrutura sem registro no repositório.** Não há IaC nem definição da pipeline; o desenho de produção só aparece em rastros de 2021 e 2022 e pode ter mudado ([ADR-010](adrs/ADR-010-migracao-da-infraestrutura-para-a-aws.md), Needs Input).
 9. **Gestão das chaves de criptografia.** Perder ou vazar a `APP_KEY` ou a `CPF_HASH_KEY` compromete os dados sensíveis; onde ficam e como são rotacionadas não está nas fontes.
 10. **Documentação de 2019 desatualizada.** O `docs/ARQUITETURA.md` descreve um sistema que não existe mais e pode levar pessoas e agentes de IA a tratar como vigente o que mudou; as ADRs e este HLD são a referência atual.
